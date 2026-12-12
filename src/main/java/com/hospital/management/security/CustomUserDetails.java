@@ -32,6 +32,10 @@ public class CustomUserDetails implements UserDetails {
         return user.getPatientId();
     }
 
+    public Long getNurseId() {
+        return user.getNurseId();
+    }
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));

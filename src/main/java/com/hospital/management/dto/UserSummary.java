@@ -7,6 +7,7 @@ public class UserSummary {
     private String role;
     private Long doctorId;
     private Long patientId;
+    private Long nurseId;
     private String approvalStatus;
     private boolean active;
 
@@ -14,12 +15,17 @@ public class UserSummary {
     }
 
     public UserSummary(Long id, String email, String name, String role, Long doctorId, Long patientId, String approvalStatus, boolean active) {
+        this(id, email, name, role, doctorId, patientId, null, approvalStatus, active);
+    }
+
+    public UserSummary(Long id, String email, String name, String role, Long doctorId, Long patientId, Long nurseId, String approvalStatus, boolean active) {
         this.id = id;
         this.email = email;
         this.name = name;
         this.role = role;
         this.doctorId = doctorId;
         this.patientId = patientId;
+        this.nurseId = nurseId;
         this.approvalStatus = approvalStatus;
         this.active = active;
     }
@@ -70,6 +76,14 @@ public class UserSummary {
 
     public void setPatientId(Long patientId) {
         this.patientId = patientId;
+    }
+
+    public Long getNurseId() {
+        return nurseId;
+    }
+
+    public void setNurseId(Long nurseId) {
+        this.nurseId = nurseId;
     }
 
     public String getApprovalStatus() {

@@ -21,22 +21,44 @@ INSERT INTO doctor (name, specialization, experience) VALUES
 ('Dr. Arindam Das', 'General Medicine', 12)
 ON CONFLICT DO NOTHING;
 
--- 3. Seed Doctor Availability
-INSERT INTO doctor_availability (doctor_id, working_days, start_time, end_time, slot_minutes, leave_dates) VALUES
-(1, 'Monday,Tuesday,Wednesday,Thursday,Friday', '09:00', '17:00', 30, '2026-12-25'),
-(2, 'Monday,Wednesday,Friday,Saturday', '10:00', '16:00', 30, ''),
-(3, 'Monday,Tuesday,Wednesday,Thursday,Friday', '09:30', '15:30', 20, ''),
-(4, 'Tuesday,Thursday,Saturday', '11:00', '18:00', 30, ''),
-(5, 'Monday,Tuesday,Wednesday,Thursday,Friday,Saturday', '08:30', '16:30', 15, '')
-ON CONFLICT (doctor_id) DO NOTHING;
+-- 3. Seed Doctor Schedule & Leave (Weak Entities of Doctor)
+INSERT INTO doctor_schedule (doctor_id, day_of_week, start_time, end_time, slot_minutes) VALUES
+(1, 'Monday', '09:00', '17:00', 30),
+(1, 'Tuesday', '09:00', '17:00', 30),
+(1, 'Wednesday', '09:00', '17:00', 30),
+(1, 'Thursday', '09:00', '17:00', 30),
+(1, 'Friday', '09:00', '17:00', 30),
+(2, 'Monday', '10:00', '16:00', 30),
+(2, 'Wednesday', '10:00', '16:00', 30),
+(2, 'Friday', '10:00', '16:00', 30),
+(2, 'Saturday', '10:00', '16:00', 30),
+(3, 'Monday', '09:30', '15:30', 20),
+(3, 'Tuesday', '09:30', '15:30', 20),
+(3, 'Wednesday', '09:30', '15:30', 20),
+(3, 'Thursday', '09:30', '15:30', 20),
+(3, 'Friday', '09:30', '15:30', 20),
+(4, 'Tuesday', '11:00', '18:00', 30),
+(4, 'Thursday', '11:00', '18:00', 30),
+(4, 'Saturday', '11:00', '18:00', 30),
+(5, 'Monday', '08:30', '16:30', 15),
+(5, 'Tuesday', '08:30', '16:30', 15),
+(5, 'Wednesday', '08:30', '16:30', 15),
+(5, 'Thursday', '08:30', '16:30', 15),
+(5, 'Friday', '08:30', '16:30', 15),
+(5, 'Saturday', '08:30', '16:30', 15)
+ON CONFLICT (doctor_id, day_of_week, start_time) DO NOTHING;
+
+INSERT INTO doctor_leave (doctor_id, leave_date, start_time, end_time, reason) VALUES
+(1, '2026-12-25', NULL, NULL, 'Public Holiday')
+ON CONFLICT (doctor_id, leave_date, start_time) DO NOTHING;
 
 -- 4. Seed Patients
 INSERT INTO patient (name, age, gender, phone, blood_group, allergies, emergency_contact) VALUES
-('Maya Iyer', 28, 'Female', '+91 9876543210', 'O+', 'Penicillin', '+91 9876500001'),
-('Rahul Banerjee', 42, 'Male', '+91 9830112233', 'B+', 'Sulfa drugs', '+91 9830112200'),
-('Sunita Sen', 65, 'Female', '+91 9831223344', 'A+', 'None known', '+91 9831223300'),
-('Arjun Kapoor', 34, 'Male', '+91 9820334455', 'O-', 'Aspirin, NSAIDs', '+91 9820334400'),
-('Rohan Das', 8, 'Male', '+91 9845445566', 'AB+', 'Peanuts', '+91 9845445500')
+('Maya Iyer', 28, 'F', '+91 9876543210', 'O+', 'Penicillin', '+91 9876500001'),
+('Rahul Banerjee', 42, 'M', '+91 9830112233', 'B+', 'Sulfa drugs', '+91 9830112200'),
+('Sunita Sen', 65, 'F', '+91 9831223344', 'A+', 'None known', '+91 9831223300'),
+('Arjun Kapoor', 34, 'M', '+91 9820334455', 'O-', 'Aspirin, NSAIDs', '+91 9820334400'),
+('Rohan Das', 8, 'M', '+91 9845445566', 'AB+', 'Peanuts', '+91 9845445500')
 ON CONFLICT DO NOTHING;
 
 -- 5. Seed Wards
@@ -48,19 +70,26 @@ INSERT INTO ward (name, department, floor) VALUES
 ('General Medical Ward A', 'General Medicine', 2)
 ON CONFLICT (name) DO NOTHING;
 
--- 6. Seed Beds
+-- 6. Seed Beds (INTEGER bed_number per ward)
 INSERT INTO bed (bed_number, status, ward_id, patient_id) VALUES
-('CCU-01', 'OCCUPIED', 1, 2),
-('CCU-02', 'AVAILABLE', 1, NULL),
-('CCU-03', 'AVAILABLE', 1, NULL),
-('ICU-01', 'AVAILABLE', 2, NULL),
-('ICU-02', 'AVAILABLE', 2, NULL),
-('PED-01', 'OCCUPIED', 3, 5),
-('PED-02', 'AVAILABLE', 3, NULL),
-('ORTHO-01', 'AVAILABLE', 4, NULL),
-('GMW-01', 'OCCUPIED', 5, 3),
-('GMW-02', 'AVAILABLE', 5, NULL)
+(1, 'OCCUPIED', 1, 2),
+(2, 'AVAILABLE', 1, NULL),
+(3, 'AVAILABLE', 1, NULL),
+(1, 'AVAILABLE', 2, NULL),
+(2, 'AVAILABLE', 2, NULL),
+(1, 'OCCUPIED', 3, 5),
+(2, 'AVAILABLE', 3, NULL),
+(1, 'AVAILABLE', 4, NULL),
+(1, 'OCCUPIED', 5, 3),
+(2, 'AVAILABLE', 5, NULL)
 ON CONFLICT DO NOTHING;
+
+-- 6b. Seed Bed Schedules (Weak Entity of Bed)
+INSERT INTO bed_schedule (bed_id, patient_id, start_time, expected_end_time, status, notes) VALUES
+(1, 2, '2026-11-21 11:30:00', '2026-11-24 11:30:00', 'OCCUPIED', 'CCU cardiac monitoring'),
+(6, 5, '2026-11-20 09:00:00', '2026-11-23 09:00:00', 'OCCUPIED', 'Pediatric observation'),
+(9, 3, '2026-11-22 10:00:00', '2026-11-26 10:00:00', 'OCCUPIED', 'General ward admission')
+ON CONFLICT (bed_id, start_time) DO NOTHING;
 
 -- 7. Seed Appointments
 INSERT INTO appointments (patient_id, doctor_id, date, time, status) VALUES

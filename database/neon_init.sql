@@ -1,11 +1,11 @@
--- ==========================================================
--- PostgreSQL Database Initialization Script for Neon.tech
--- Project: Hospital Management System (Sebasethu Hospital)
--- ==========================================================
-
+--@arintak-db-setup
+--version 1.0.0.6
 -- Clean up existing tables if re-initializing
 DROP TABLE IF EXISTS bill_items CASCADE;
+DROP TABLE IF EXISTS doctor_leave CASCADE;
+DROP TABLE IF EXISTS doctor_schedule CASCADE;
 DROP TABLE IF EXISTS doctor_availability CASCADE;
+DROP TABLE IF EXISTS bed_schedule CASCADE;
 DROP TABLE IF EXISTS medical_record CASCADE;
 DROP TABLE IF EXISTS audit_log CASCADE;
 DROP TABLE IF EXISTS refresh_tokens CASCADE;
@@ -26,7 +26,7 @@ CREATE TABLE patient (
     id BIGSERIAL PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
     age INTEGER NOT NULL,
-    gender VARCHAR(50),
+    gender CHAR(1) CHECK (gender IN ('M', 'F', 'O')),
     phone VARCHAR(50),
     blood_group VARCHAR(20),
     allergies VARCHAR(500),
@@ -57,10 +57,10 @@ CREATE TABLE ward (
     floor INTEGER NOT NULL
 );
 
--- 5. Beds Table
+-- 5. Beds Table (Weak Entity of Ward: identified by ward_id + bed_number)
 CREATE TABLE bed (
     id BIGSERIAL PRIMARY KEY,
-    bed_number VARCHAR(255) NOT NULL,
+    bed_number INTEGER NOT NULL CHECK (bed_number > 0),
     status VARCHAR(50) NOT NULL DEFAULT 'AVAILABLE',
     ward_id BIGINT NOT NULL,
     patient_id BIGINT UNIQUE,
@@ -68,6 +68,25 @@ CREATE TABLE bed (
     CONSTRAINT fk_bed_patient FOREIGN KEY (patient_id) REFERENCES patient(id) ON DELETE SET NULL,
     CONSTRAINT uq_ward_bed UNIQUE (ward_id, bed_number)
 );
+
+-- 5b. Bed Schedule Table (Weak Entity of Bed: tracks scheduled/active occupancy windows)
+CREATE TABLE bed_schedule (
+    id BIGSERIAL PRIMARY KEY,
+    bed_id BIGINT NOT NULL REFERENCES bed(id) ON DELETE CASCADE,
+    patient_id BIGINT REFERENCES patient(id) ON DELETE SET NULL,
+    admission_id BIGINT,
+    start_time TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    expected_end_time TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    actual_end_time TIMESTAMP WITHOUT TIME ZONE,
+    status VARCHAR(30) NOT NULL DEFAULT 'RESERVED'
+        CHECK (status IN ('RESERVED', 'OCCUPIED', 'RELEASED', 'CANCELLED', 'MAINTENANCE')),
+    notes VARCHAR(500),
+    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_bed_schedule_key UNIQUE (bed_id, start_time),
+    CONSTRAINT chk_bed_schedule_window CHECK (expected_end_time > start_time)
+);
+
+CREATE INDEX idx_bed_schedule_bed_window ON bed_schedule(bed_id, start_time, expected_end_time);
 
 -- 6. Appointments Table
 CREATE TABLE appointments (
@@ -195,15 +214,28 @@ CREATE TABLE medical_record (
     created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- 15. Doctor Availability Table
-CREATE TABLE doctor_availability (
+-- 15. Doctor Schedule Table (Weak Entity of Doctor: per-day shift windows)
+CREATE TABLE doctor_schedule (
     id BIGSERIAL PRIMARY KEY,
-    doctor_id BIGINT NOT NULL UNIQUE REFERENCES doctor(id) ON DELETE CASCADE,
-    working_days VARCHAR(500) DEFAULT 'Monday,Tuesday,Wednesday,Thursday,Friday',
-    start_time VARCHAR(10) DEFAULT '09:00',
-    end_time VARCHAR(10) DEFAULT '17:00',
-    slot_minutes INTEGER DEFAULT 30,
-    leave_dates VARCHAR(1000)
+    doctor_id BIGINT NOT NULL REFERENCES doctor(id) ON DELETE CASCADE,
+    day_of_week VARCHAR(20) NOT NULL
+        CHECK (day_of_week IN ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')),
+    start_time VARCHAR(10) NOT NULL,
+    end_time VARCHAR(10) NOT NULL,
+    slot_minutes INTEGER NOT NULL DEFAULT 30 CHECK (slot_minutes > 0),
+    CONSTRAINT uq_doctor_schedule_slot UNIQUE (doctor_id, day_of_week, start_time),
+    CONSTRAINT chk_doctor_schedule_hours CHECK (end_time > start_time)
+);
+
+-- 15b. Doctor Leave Table (Weak Entity of Doctor: specific leave dates / time-off overrides)
+CREATE TABLE doctor_leave (
+    id BIGSERIAL PRIMARY KEY,
+    doctor_id BIGINT NOT NULL REFERENCES doctor(id) ON DELETE CASCADE,
+    leave_date DATE NOT NULL,
+    start_time VARCHAR(10),
+    end_time VARCHAR(10),
+    reason VARCHAR(255),
+    CONSTRAINT uq_doctor_leave_key UNIQUE (doctor_id, leave_date, start_time)
 );
 
 
@@ -277,3 +309,50 @@ CREATE TRIGGER trg_appointment_visit_completed
 AFTER UPDATE ON appointments
 FOR EACH ROW
 EXECUTE FUNCTION trg_fn_archive_patient_visit_history();
+
+-- Trigger: Archive appointment into patient_visit_history before deletion from appointments
+CREATE OR REPLACE FUNCTION trg_fn_archive_deleted_appointment()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM patient_visit_history WHERE appointment_id = OLD.id) THEN
+        INSERT INTO patient_visit_history (
+            patient_id,
+            patient_name,
+            patient_phone,
+            doctor_id,
+            doctor_name,
+            doctor_specialization,
+            appointment_id,
+            visit_date,
+            visit_time,
+            diagnosis,
+            treatment_notes,
+            completed_at
+        )
+        SELECT
+            p.id,
+            p.name,
+            p.phone,
+            d.id,
+            d.name,
+            d.specialization,
+            OLD.id,
+            OLD.date,
+            OLD.time,
+            COALESCE(mr.diagnosis, 'Archived Appointment (' || COALESCE(OLD.status, 'UNKNOWN') || ')'),
+            COALESCE(mr.notes, 'Archived upon deletion from appointments table'),
+            CURRENT_TIMESTAMP
+        FROM patient p
+        LEFT JOIN doctor d ON d.id = OLD.doctor_id
+        LEFT JOIN medical_record mr ON mr.appointment_id = OLD.id
+        WHERE p.id = OLD.patient_id;
+    END IF;
+    RETURN OLD;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_appointment_before_delete_archive ON appointments;
+CREATE TRIGGER trg_appointment_before_delete_archive
+BEFORE DELETE ON appointments
+FOR EACH ROW
+EXECUTE FUNCTION trg_fn_archive_deleted_appointment();

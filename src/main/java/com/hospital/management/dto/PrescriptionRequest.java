@@ -14,6 +14,8 @@ public class PrescriptionRequest {
     @NotNull(message = "Doctor ID is required")
     private Long doctorId;
 
+    private Long admissionId;
+
     private String notes;
 
     @NotEmpty(message = "At least one medicine must be prescribed")
@@ -37,6 +39,14 @@ public class PrescriptionRequest {
 
     public void setDoctorId(Long doctorId) {
         this.doctorId = doctorId;
+    }
+
+    public Long getAdmissionId() {
+        return admissionId;
+    }
+
+    public void setAdmissionId(Long admissionId) {
+        this.admissionId = admissionId;
     }
 
     public String getNotes() {

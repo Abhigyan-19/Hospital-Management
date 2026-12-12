@@ -197,6 +197,7 @@ public class AuthService {
                 user.getRole().name(),
                 user.getDoctorId(),
                 user.getPatientId(),
+                user.getNurseId(),
                 user.getApprovalStatus(),
                 user.isActive()
         );

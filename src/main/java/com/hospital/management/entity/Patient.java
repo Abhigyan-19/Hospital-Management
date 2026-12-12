@@ -15,7 +15,10 @@ public class Patient {
 
     private String name;
     private int age;
+
+    @Column(length = 1, columnDefinition = "CHAR(1)")
     private String gender;
+
     private String phone;
     private String bloodGroup;
     private String allergies;
@@ -27,17 +30,31 @@ public class Patient {
     public Patient(String name, int age, String gender, String phone) {
         this.name = name;
         this.age = age;
-        this.gender = gender;
+        this.gender = normalizeGender(gender);
         this.phone = phone;
     }
 
     public Patient(String name, int age, String gender, String phone, String bloodGroup, String allergies) {
         this.name = name;
         this.age = age;
-        this.gender = gender;
+        this.gender = normalizeGender(gender);
         this.phone = phone;
         this.bloodGroup = bloodGroup;
         this.allergies = allergies;
+    }
+
+    public static String normalizeGender(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        String trimmed = raw.trim().toUpperCase(java.util.Locale.ROOT);
+        if (trimmed.equals("M") || trimmed.equals("MALE")) {
+            return "M";
+        }
+        if (trimmed.equals("F") || trimmed.equals("FEMALE")) {
+            return "F";
+        }
+        return "O";
     }
 
     public Long getId() {
@@ -69,7 +86,7 @@ public class Patient {
     }
 
     public void setGender(String gender) {
-        this.gender = gender;
+        this.gender = normalizeGender(gender);
     }
 
     public String getPhone() {

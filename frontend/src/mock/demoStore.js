@@ -27,9 +27,9 @@ function initialState() {
       { id: 702, name: 'Heart Care', department: 'Cardiology', floor: 2 },
     ],
     beds: [
-      { id: 801, bedNumber: 'N-101', wardId: 701, wardName: 'North Wing', status: 'AVAILABLE', patientId: null, patientName: null },
-      { id: 802, bedNumber: 'N-102', wardId: 701, wardName: 'North Wing', status: 'OCCUPIED', patientId: 101, patientName: 'Maya Iyer' },
-      { id: 803, bedNumber: 'H-201', wardId: 702, wardName: 'Heart Care', status: 'MAINTENANCE', patientId: null, patientName: null },
+      { id: 801, bedNumber: 101, wardId: 701, wardName: 'North Wing', status: 'AVAILABLE', patientId: null, patientName: null },
+      { id: 802, bedNumber: 102, wardId: 701, wardName: 'North Wing', status: 'OCCUPIED', patientId: 101, patientName: 'Maya Iyer' },
+      { id: 803, bedNumber: 201, wardId: 702, wardName: 'Heart Care', status: 'MAINTENANCE', patientId: null, patientName: null },
     ],
     appointments: mockAppointments.map((item, index) => ({
       ...item,
@@ -1150,7 +1150,7 @@ export function demoCreateBed(bed) {
   return updateState((state) => {
     const ward = state.wards.find((item) => Number(item.id) === Number(bed.wardId));
     if (!ward) throw new Error('Choose a valid demo ward.');
-    if (state.beds.some((item) => item.bedNumber.toLowerCase() === bed.bedNumber.toLowerCase())) {
+    if (state.beds.some((item) => String(item.bedNumber) === String(bed.bedNumber) && Number(item.wardId) === Number(bed.wardId))) {
       throw new Error('That bed number already exists.');
     }
     const created = {

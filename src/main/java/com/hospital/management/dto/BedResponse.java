@@ -4,7 +4,7 @@ import com.hospital.management.entity.BedStatus;
 
 public record BedResponse(
         Long id,
-        String bedNumber,
+        Integer bedNumber,
         BedStatus status,
         Long wardId,
         String wardName,

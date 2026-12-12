@@ -3,6 +3,7 @@ package com.hospital.management.service;
 import com.hospital.management.dto.PrescriptionRequest;
 import com.hospital.management.entity.*;
 import com.hospital.management.exception.ResourceNotFoundException;
+import com.hospital.management.repository.AdmissionRepository;
 import com.hospital.management.repository.AppointmentRepository;
 import com.hospital.management.repository.DoctorRepository;
 import com.hospital.management.repository.PatientRepository;
@@ -22,6 +23,7 @@ public class PrescriptionService {
     private final PatientRepository patientRepository;
     private final DoctorRepository doctorRepository;
     private final AppointmentRepository appointmentRepository;
+    private final AdmissionRepository admissionRepository;
     private final SmsService smsService;
 
     public PrescriptionService(
@@ -29,12 +31,14 @@ public class PrescriptionService {
             PatientRepository patientRepository,
             DoctorRepository doctorRepository,
             AppointmentRepository appointmentRepository,
+            AdmissionRepository admissionRepository,
             SmsService smsService) {
 
         this.prescriptionRepository = prescriptionRepository;
         this.patientRepository = patientRepository;
         this.doctorRepository = doctorRepository;
         this.appointmentRepository = appointmentRepository;
+        this.admissionRepository = admissionRepository;
         this.smsService = smsService;
     }
 
@@ -72,20 +76,33 @@ public class PrescriptionService {
         Doctor doctor = doctorRepository.findById(request.getDoctorId())
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor not found with id: " + request.getDoctorId()));
 
-        Optional<Appointment> completedAppointment =
-                appointmentRepository.findByPatient_IdAndDoctor_IdAndStatus(
-                        patient.getId(),
-                        doctor.getId(),
-                        "Completed"
-                );
+        Admission admission = null;
+        if (request.getAdmissionId() != null) {
+            if (userDetails == null || userDetails.getUser().getRole() != Role.DOCTOR) {
+                throw new AccessDeniedException("Only a DOCTOR can create prescriptions for an admission.");
+            }
+            admission = admissionRepository.findById(request.getAdmissionId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Admission not found with id: " + request.getAdmissionId()));
+            if (!admission.getPatient().getId().equals(patient.getId())) {
+                throw new IllegalArgumentException("Admission does not belong to the specified patient.");
+            }
+        } else {
+            Optional<Appointment> completedAppointment =
+                    appointmentRepository.findByPatient_IdAndDoctor_IdAndStatus(
+                            patient.getId(),
+                            doctor.getId(),
+                            "Completed"
+                    );
 
-        if (completedAppointment.isEmpty() && (userDetails == null || userDetails.getUser().getRole() != Role.ADMIN)) {
-            throw new AccessDeniedException("Doctor does not have a completed appointment with this patient.");
+            if (completedAppointment.isEmpty() && (userDetails == null || userDetails.getUser().getRole() != Role.ADMIN)) {
+                throw new AccessDeniedException("Doctor does not have a completed appointment with this patient.");
+            }
         }
 
         Prescription prescription = new Prescription();
         prescription.setPatient(patient);
         prescription.setDoctor(doctor);
+        prescription.setAdmission(admission);
         prescription.setNotes(request.getNotes());
         prescription.setCreatedAt(LocalDateTime.now());
 

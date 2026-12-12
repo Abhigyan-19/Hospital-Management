@@ -88,16 +88,72 @@ graph TD
 - **Messaging / Telemetry Tier:** Dual-mode notification pipeline (Live SMS provider fallback with automated audit persistence).
 <!-- slide -->
 ### SLIDE 4: Database Schema & Entity Relationships
-**Headline:** Relational Integrity on PostgreSQL (Neon.tech)
-- **10 Core Tables:**
-  - `department` (id, name, head_doctor, description)
-  - `doctor` (id, name, specialization, phone, department_id)
-  - `patient` (id, name, age, gender, phone, email, assigned_doctor_id)
-  - `ward` & `bed` (ward_type, bed_number, status [AVAILABLE/OCCUPIED/MAINTENANCE])
-  - `appointments` (date, time, status [SCHEDULED/COMPLETED/CANCELLED])
-  - `prescriptions` & `prescription_medicines` (dosage, frequency, duration, instructions)
-  - `bills` (invoice_number, amount, status [PENDING/PAID], timestamp)
-  - `sms_notification` (recipient, sender, message, event_type, status, timestamp)
+**Headline:** Relational Integrity & Weak Entities on PostgreSQL (Neon.tech)
+
+```mermaid
+erDiagram
+    WARD ||--o{ BED : "contains (weak: bed_number)"
+    BED ||--o{ BED_SCHEDULE : "allocates (weak: start_time)"
+    PATIENT ||--o{ BED_SCHEDULE : "occupies/reserves"
+    DOCTOR ||--o{ DOCTOR_SCHEDULE : "works (weak: day_of_week, start_time)"
+    DOCTOR ||--o{ DOCTOR_LEAVE : "takes (weak: leave_date)"
+    PATIENT ||--o{ APPOINTMENT : "books"
+    DOCTOR ||--o{ APPOINTMENT : "consults"
+    PATIENT ||--o{ PRESCRIPTION : "receives"
+    DOCTOR ||--o{ PRESCRIPTION : "issues"
+    PRESCRIPTION ||--o{ PRESCRIPTION_MEDICINE : "includes (weak)"
+    PATIENT ||--o{ BILL : "billed"
+    BILL ||--o{ BILL_ITEM : "itemizes (weak)"
+    PATIENT ||--o{ ADMISSION : "admitted"
+    ADMISSION ||--o{ DIAGNOSIS : "records (weak)"
+    ADMISSION ||--o{ NURSING_RECORD : "logs (weak)"
+    ADMISSION ||--o{ NURSE_ASSIGNMENT : "assigns (weak)"
+
+    PATIENT {
+        bigint id PK
+        string name
+        int age
+        char gender "M | F | O"
+        string phone
+    }
+    WARD {
+        bigint id PK
+        string name
+        int floor
+    }
+    BED {
+        bigint id PK
+        bigint ward_id FK
+        int bed_number "partial key"
+        string status
+    }
+    BED_SCHEDULE {
+        bigint id PK
+        bigint bed_id FK
+        datetime start_time "partial key"
+        datetime expected_end_time
+        string status "RESERVED | OCCUPIED | RELEASED"
+    }
+    DOCTOR_SCHEDULE {
+        bigint id PK
+        bigint doctor_id FK
+        string day_of_week "partial key"
+        string start_time "partial key"
+        string end_time
+    }
+    DOCTOR_LEAVE {
+        bigint id PK
+        bigint doctor_id FK
+        date leave_date "partial key"
+        string reason
+    }
+```
+
+- **Key Weak Entities:**
+  - `BED` (under `WARD`, partial key `bed_number` as `INTEGER`)
+  - `BED_SCHEDULE` (under `BED`, partial key `start_time`, tracks occupancy/reservation windows)
+  - `DOCTOR_SCHEDULE` & `DOCTOR_LEAVE` (under `DOCTOR`, normalized per-day shifts and leave overrides)
+  - `PRESCRIPTION_MEDICINE` (under `PRESCRIPTION`), `BILL_ITEM` (under `BILL`), and `DIAGNOSIS` / `NURSING_RECORD` / `NURSE_ASSIGNMENT` (under `ADMISSION`)
 <!-- slide -->
 ### SLIDE 5: Real-Time Automated SMS Notification Pipeline
 **Headline:** Zero-Friction Patient Telemetry

@@ -25,7 +25,7 @@ public class Bed {
     private Long id;
 
     @Column(name = "bed_number", nullable = false)
-    private String bedNumber;
+    private Integer bedNumber;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -42,13 +42,13 @@ public class Bed {
     public Bed() {
     }
 
-    public Bed(String bedNumber, Ward ward) {
+    public Bed(Integer bedNumber, Ward ward) {
         this.bedNumber = bedNumber;
         this.ward = ward;
         this.status = BedStatus.AVAILABLE;
     }
 
-    public Bed(String bedNumber, BedStatus status, Ward ward, Patient patient) {
+    public Bed(Integer bedNumber, BedStatus status, Ward ward, Patient patient) {
         this.bedNumber = bedNumber;
         this.status = status != null ? status : BedStatus.AVAILABLE;
         this.ward = ward;
@@ -59,7 +59,7 @@ public class Bed {
         return id;
     }
 
-    public String getBedNumber() {
+    public Integer getBedNumber() {
         return bedNumber;
     }
 

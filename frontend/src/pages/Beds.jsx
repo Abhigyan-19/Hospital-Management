@@ -531,11 +531,13 @@ export default function Beds() {
         <form className="space-y-4" onSubmit={submitBed}>
           <Input
             label="Bed number"
+            type="number"
+            min="1"
             value={bedForm.bedNumber}
             onChange={(event) =>
               setBedForm({ ...bedForm, bedNumber: event.target.value })
             }
-            placeholder="e.g. A-01"
+            placeholder="e.g. 101"
             required
           />
           <label className="block">

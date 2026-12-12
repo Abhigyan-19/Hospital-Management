@@ -3,6 +3,8 @@ package com.hospital.management.controller;
 import com.hospital.management.dto.BedAssignmentRequest;
 import com.hospital.management.dto.BedRequest;
 import com.hospital.management.dto.BedResponse;
+import com.hospital.management.dto.BedScheduleRequest;
+import com.hospital.management.dto.BedScheduleResponse;
 import com.hospital.management.dto.BedStatusRequest;
 import com.hospital.management.service.BedService;
 import jakarta.validation.Valid;
@@ -49,6 +51,24 @@ public class BedController {
     @PreAuthorize("hasAnyRole('ADMIN', 'RECEPTIONIST')")
     public BedResponse updateStatus(@PathVariable Long id, @RequestBody BedStatusRequest request) {
         return bedService.updateStatus(id, request.status());
+    }
+
+    @GetMapping("/{id}/schedules")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPTIONIST', 'DOCTOR')")
+    public List<BedScheduleResponse> getBedSchedules(@PathVariable Long id) {
+        return bedService.getBedSchedules(id);
+    }
+
+    @PostMapping("/{id}/schedules")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPTIONIST')")
+    public BedScheduleResponse scheduleBed(@PathVariable Long id, @Valid @RequestBody BedScheduleRequest request) {
+        return bedService.scheduleBed(id, request);
+    }
+
+    @PatchMapping("/schedules/{scheduleId}/release")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPTIONIST')")
+    public BedScheduleResponse releaseSchedule(@PathVariable Long scheduleId) {
+        return bedService.releaseSchedule(scheduleId);
     }
 
     @DeleteMapping("/{id}")

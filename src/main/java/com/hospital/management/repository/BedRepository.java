@@ -6,7 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface BedRepository extends JpaRepository<Bed, Long> {
     boolean existsByWard_Id(Long wardId);
 
-    boolean existsByWard_IdAndBedNumberIgnoreCase(Long wardId, String bedNumber);
+    boolean existsByWard_IdAndBedNumber(Long wardId, Integer bedNumber);
 
     boolean existsByPatient_Id(Long patientId);
 }
