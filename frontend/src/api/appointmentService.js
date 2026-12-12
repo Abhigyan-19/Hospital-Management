@@ -17,6 +17,31 @@ export const appointmentService = {
             ? Promise.resolve(demoListAppointments())
             : api.get('/appointments').then(({ data }) => data),
 
+    queue: (doctorId) => {
+        if (!isDemoMode()) {
+            return api.get('/appointments/queue', { params: { doctorId } }).then(({ data }) => data);
+        }
+
+        const now = new Date();
+        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+        const today = now.toISOString().slice(0, 10);
+        const appointments = demoListAppointments()
+            .filter((appointment) =>
+                Number(appointment.doctor?.id) === Number(doctorId) &&
+                appointment.date === today &&
+                appointment.status === 'Checked In' &&
+                appointment.checkedInAt,
+            )
+            .sort((left, right) =>
+                left.checkedInAt.localeCompare(right.checkedInAt) || Number(left.id) - Number(right.id),
+            );
+
+        return Promise.resolve(appointments.map((appointment, index) => ({
+            position: index + 1,
+            appointment,
+        })));
+    },
+
     listMine: () =>
         isDemoMode()
             ? Promise.resolve(demoListAppointments())
@@ -51,6 +76,16 @@ export const appointmentService = {
         isDemoMode()
             ? Promise.resolve(demoRescheduleStaffAppointment(id, changes))
             : api.patch(`/reception/appointments/${id}/reschedule`, changes).then(({ data }) => data),
+
+    approve: (id) =>
+        isDemoMode()
+            ? Promise.resolve(demoUpdateAppointment(id, 'Confirmed'))
+            : api.post(`/reception/appointments/${id}/approve`).then(({ data }) => data),
+
+    reject: (id, reason) =>
+        isDemoMode()
+            ? Promise.resolve(demoUpdateAppointment(id, 'Rejected'))
+            : api.post(`/reception/appointments/${id}/reject`, { reason }).then(({ data }) => data),
 
     updateStatus: (id, status) =>
         isDemoMode()
