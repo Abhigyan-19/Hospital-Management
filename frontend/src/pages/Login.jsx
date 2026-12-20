@@ -11,6 +11,7 @@ import { Button, Card, Input } from '../components/ui';
 const roles = [
   { value: 'PATIENT', label: 'Patient' },
   { value: 'DOCTOR', label: 'Doctor' },
+  { value: 'NURSE', label: 'Nurse' },
   { value: 'ADMIN', label: 'Administrator' },
   { value: 'RECEPTIONIST', label: 'Receptionist' },
 ];
@@ -18,6 +19,7 @@ const roles = [
 const demoAccounts = {
   PATIENT: 'patient@sebasethu.health',
   DOCTOR: 'doctor@sebasethu.health',
+  NURSE: 'nurse@sebasethu.health',
   ADMIN: 'admin@sebasethu.health',
   RECEPTIONIST: 'reception@sebasethu.health',
 };
@@ -40,9 +42,17 @@ export default function Login() {
     setFormError('');
     try {
       const user = await login(values);
-      const destination = user.role === 'PATIENT' ? '/patient/dashboard' : user.role === 'DOCTOR' ? '/doctor/schedule' : user.role === 'RECEPTIONIST' ? '/reception/appointments' : '/dashboard';
-      const requestedPath = location.state?.from?.pathname;
-      navigate(requestedPath || destination, { replace: true });
+      const destination =
+        user.role === 'PATIENT'
+          ? '/patient/dashboard'
+          : user.role === 'DOCTOR'
+          ? '/doctor/schedule'
+          : user.role === 'NURSE'
+          ? '/nurse'
+          : user.role === 'RECEPTIONIST'
+          ? '/reception/appointments'
+          : '/dashboard';
+      navigate(destination, { replace: true });
     } catch (error) {
       const message = authErrorMessage(error, 'Sign-in could not be completed.');
       setFormError(message);
@@ -59,7 +69,7 @@ export default function Login() {
         <div className="max-w-xl">
           <p className="mb-5 text-sm font-extrabold uppercase tracking-[.2em] text-teal-100">Care coordination, made clear</p>
           <h1 className="text-5xl font-black leading-tight">A calmer way to care for every patient.</h1>
-          <p className="mt-6 max-w-lg text-lg leading-8 text-navy-100">Sign in to your patient, doctor, or hospital administrator workspace.</p>
+          <p className="mt-6 max-w-lg text-lg leading-8 text-navy-100">Sign in to your patient, doctor, nurse, receptionist, or hospital administrator workspace.</p>
         </div>
         <p className="text-sm text-navy-100">{isDemoMode() ? 'Sample workspaces for UI testing only.' : 'Your account type and permissions are verified by the hospital service.'}</p>
       </section>

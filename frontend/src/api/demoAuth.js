@@ -4,16 +4,17 @@ const AUDIT_KEY = 'sebasethu-demo-audit-log';
 const HOSPITAL_SETTINGS_KEY = 'sebasethu-demo-hospital-settings';
 const DEMO_PASSWORD = 'demo123';
 const defaultHospitalSettings = {
-  name: 'SEBASETHU Community Hospital',
-  hours: 'Monday to Saturday, 8:00 AM to 8:00 PM',
-  contactPhone: '+91 80000 12345',
-  emergencyPhone: '112',
-  address: 'Hospital location to be confirmed',
+  name: 'SEBASETHU International Medical Center',
+  hours: 'Open 24 hours · Emergency & Inpatient; OPD Mon–Sat 8:00 AM–8:00 PM',
+  contactPhone: '+91 78901 00849',
+  emergencyPhone: '+91 78901 00849',
+  address: 'Main Medical Campus',
 };
 
 const starterAccounts = [
   { id: 1, name: 'Hospital Administrator', email: 'admin@sebasethu.health', password: DEMO_PASSWORD, role: 'ADMIN' },
   { id: 201, name: 'Dr. Anika Sharma', email: 'doctor@sebasethu.health', password: DEMO_PASSWORD, role: 'DOCTOR', doctorId: 201, specialization: 'Cardiology', approvalStatus: 'APPROVED' },
+  { id: 301, name: 'Nurse Meera Nair', email: 'nurse@sebasethu.health', password: DEMO_PASSWORD, role: 'NURSE', nurseId: 301 },
   { id: 101, name: 'Maya Iyer', email: 'patient@sebasethu.health', password: DEMO_PASSWORD, role: 'PATIENT', patientId: 101 },
   { id: 2, name: 'Reception Team', email: 'reception@sebasethu.health', password: DEMO_PASSWORD, role: 'RECEPTIONIST' },
 ];
@@ -246,7 +247,7 @@ export async function demoSetUserActive(id, active) {
 
 export async function demoSetUserRole(id, role) {
   const actor = requireDemoAdmin();
-  const allowedRoles = ['ADMIN', 'DOCTOR', 'PATIENT', 'RECEPTIONIST'];
+  const allowedRoles = ['ADMIN', 'DOCTOR', 'NURSE', 'PATIENT', 'RECEPTIONIST'];
   if (!allowedRoles.includes(role)) throw new Error('Choose a valid hospital role.');
   if (Number(id) === Number(actor.id)) throw new Error('You cannot change your own administrator role.');
   const accounts = readAccounts();
