@@ -65,13 +65,21 @@ export default function EmergencyHelp() {
   const audioChunksRef = useRef([]);
   const timerRef = useRef(null);
 
+  const watchIdRef = useRef(null);
+
   const loadRequests = async () => {
     setLoading(true);
     setLoadError('');
     try {
       setRequests(await emergencyService.listMine());
     } catch (requestError) {
-      setLoadError(apiErrorMessage(requestError, 'Urgent-help requests could not be loaded.'));
+      if (requestError?.response?.status === 404) {
+        // Backend service hasn't deployed /urgent-help/me yet; keep screen clean
+        setRequests([]);
+        setLoadError('');
+      } else {
+        setLoadError(apiErrorMessage(requestError, 'Urgent-help requests could not be loaded.'));
+      }
     } finally {
       setLoading(false);
     }
@@ -79,7 +87,37 @@ export default function EmergencyHelp() {
 
   useEffect(() => {
     loadRequests();
+
+    // Auto-start live GPS tracking as soon as Urgent Help is opened
+    if (navigator.geolocation) {
+      setLocLoading(true);
+      watchIdRef.current = navigator.geolocation.watchPosition(
+        (pos) => {
+          setLocation({
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: Math.round(pos.coords.accuracy || 0),
+            mapsUrl: `https://maps.google.com/?q=${pos.coords.latitude},${pos.coords.longitude}`,
+          });
+          setLocError('');
+          setLocLoading(false);
+        },
+        (err) => {
+          setLocLoading(false);
+          setLocError(
+            err.code === err.PERMISSION_DENIED
+              ? 'Location permission denied. Enable location access in your browser to share live GPS.'
+              : 'Waiting for GPS signal. Tap "Refresh Live Location" to retry.',
+          );
+        },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 },
+      );
+    }
+
     return () => {
+      if (watchIdRef.current != null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+      }
       if (recognitionRef.current) {
         try { recognitionRef.current.stop(); } catch { /* ignore */ }
       }
