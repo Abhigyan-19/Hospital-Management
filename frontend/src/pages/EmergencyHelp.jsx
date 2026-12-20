@@ -73,7 +73,8 @@ export default function EmergencyHelp() {
     try {
       setRequests(await emergencyService.listMine());
     } catch (requestError) {
-      if (requestError?.response?.status === 404) {
+      const msg = String(requestError?.response?.data?.message || requestError?.message || '');
+      if (requestError?.response?.status === 404 || /no static resource/i.test(msg)) {
         // Backend service hasn't deployed /urgent-help/me yet; keep screen clean
         setRequests([]);
         setLoadError('');
