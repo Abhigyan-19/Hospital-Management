@@ -55,12 +55,27 @@ public class SmsService {
     }
 
     public void sendAppointmentBookingSms(Patient patient, Doctor doctor, String date, String time) {
-        if (patient == null) return;
+        if (patient != null) {
+            String message = String.format(
+                    "Hello %s, your appointment with Dr. %s (%s) is confirmed for %s at %s. Helpline: %s - Sebasethu Hospital",
+                    patient.getName(), doctor.getName(), doctor.getSpecialization(), date, time, hospitalSenderPhone
+            );
+            dispatchSms(patient, "BOOKING_CONFIRMATION", message);
+        }
+        sendDoctorNewBookingSms(doctor, patient, date, time);
+    }
+
+    public void sendDoctorNewBookingSms(Doctor doctor, Patient patient, String date, String time) {
+        if (doctor == null || doctor.getPhone() == null || doctor.getPhone().isBlank()) {
+            log.warn("Cannot send SMS to doctor: phone number missing.");
+            return;
+        }
+        String patientName = patient != null ? patient.getName() : "a patient";
         String message = String.format(
-                "Hello %s, your appointment with Dr. %s (%s) is confirmed for %s at %s. Helpline: %s - Sebasethu Hospital",
-                patient.getName(), doctor.getName(), doctor.getSpecialization(), date, time, hospitalSenderPhone
+                "Hello Dr. %s, new appointment booked by %s (%s) for %s at %s. Desk: %s - Sebasethu Hospital",
+                doctor.getName(), patientName, doctor.getSpecialization(), date, time, hospitalSenderPhone
         );
-        dispatchSms(patient, "BOOKING_CONFIRMATION", message);
+        dispatchRawSms(patient, doctor.getPhone(), "Dr. " + doctor.getName(), "DOCTOR_BOOKING_ALERT", message);
     }
 
     public void sendAppointmentCompletedSms(Patient patient, Doctor doctor, String date) {
@@ -126,12 +141,14 @@ public class SmsService {
     }
 
     private void dispatchSms(Patient patient, String type, String message) {
-        String phone = patient.getPhone();
-        String name = patient.getName();
+        dispatchRawSms(patient, patient.getPhone(), patient.getName(), type, message);
+    }
+
+    private void dispatchRawSms(Patient patient, String phone, String name, String type, String message) {
         String status = "SENT";
 
         if (phone == null || phone.isBlank()) {
-            log.warn("Cannot send SMS: Patient {} has no phone number.", name);
+            log.warn("Cannot send SMS: recipient {} has no phone number.", name);
             return;
         }
 
