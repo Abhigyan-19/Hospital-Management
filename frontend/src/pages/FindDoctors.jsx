@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Stethoscope } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { doctorService } from '../api/doctorService';
 import { isDemoMode } from '../api/demoAuth';
 import { Button, Card, EmptyState, SearchBox, Skeleton } from '../components/ui';
@@ -13,8 +13,9 @@ function directoryError() {
 }
 
 export default function FindDoctors() {
+  const [searchParams] = useSearchParams();
   const [doctors, setDoctors] = useState([]);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('q') || '');
   const [department, setDepartment] = useState('');
   const [availability, setAvailability] = useState('all');
   const [loading, setLoading] = useState(true);
@@ -28,6 +29,11 @@ export default function FindDoctors() {
       .catch(() => setError(directoryError()))
       .finally(() => setLoading(false));
   };
+
+  useEffect(() => {
+    const q = searchParams.get('q');
+    if (q != null) setSearch(q);
+  }, [searchParams]);
 
   useEffect(() => {
     loadDoctors();
