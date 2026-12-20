@@ -16,6 +16,9 @@ public class Doctor {
     private String specialization;
     private int experience;
 
+    @Column(name = "phone", length = 50)
+    private String phone;
+
     // No-argument constructor
     public Doctor() {
     }
@@ -59,5 +62,13 @@ public class Doctor {
 
     public void setExperience(int experience) {
         this.experience = experience;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
     }
 }
