@@ -28,11 +28,11 @@ export function PublicHeader() {
               {t('emergencyBanner')}
             </span>
             <a
-              href="tel:+18005550199"
+              href="tel:+917890100849"
               className="hidden items-center gap-1.5 font-semibold text-white transition hover:text-teal-200 sm:inline-flex"
             >
               <Phone size={13} aria-hidden="true" />
-              +1 (800) 555-0199
+              +91 78901 00849
             </a>
           </div>
           <div className="flex items-center gap-3">
@@ -192,7 +192,9 @@ export function PublicFooter() {
           <p className="mt-4 text-sm leading-6 text-navy-200">{t('emergencyNote')}</p>
           <div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-3.5 text-sm">
             <p className="font-bold text-teal-200">24/7 Clinical Helpdesk</p>
-            <p className="mt-1 font-semibold text-white">+1 (800) 555-0199</p>
+            <p className="mt-1 font-semibold text-white">
+              <a href="tel:+917890100849" className="hover:text-teal-200">+91 78901 00849</a>
+            </p>
             <p className="mt-0.5 text-xs text-navy-200">care@sebasethu-medical.org</p>
           </div>
         </div>

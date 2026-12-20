@@ -475,7 +475,9 @@ export default function Landing() {
                   <Phone size={19} className="mt-0.5 text-teal-700" aria-hidden="true" />
                   <div>
                     <p className="text-xs font-bold uppercase tracking-wide text-navy-500">Helpdesk &amp; Booking</p>
-                    <p className="mt-0.5 text-sm font-bold text-ink">+1 (800) 555-0199</p>
+                    <p className="mt-0.5 text-sm font-bold text-ink">
+                      <a href="tel:+917890100849" className="hover:text-teal-700">+91 78901 00849</a>
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3 rounded-2xl border border-navy-100 bg-navy-50/50 p-4">
