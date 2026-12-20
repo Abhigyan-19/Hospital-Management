@@ -64,7 +64,8 @@ class BedAssignmentServiceTest {
         generalRoom = new Room(generalWard, "GEN-102", RoomType.GENERAL, 4);
         ReflectionTestUtils.setField(generalRoom, "id", 20L);
 
-        patient = new Patient("John Doe", 45, "M", "9999999999", "O+", "None", "Jane Doe");
+        patient = new Patient("John Doe", 45, "M", "9999999999", "O+", "None");
+        patient.setEmergencyContact("Jane Doe");
         ReflectionTestUtils.setField(patient, "id", 100L);
 
         doctor = new Doctor("Dr. Smith", "Cardiology", 12);

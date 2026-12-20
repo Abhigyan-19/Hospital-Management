@@ -20,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
@@ -54,9 +55,8 @@ class BedServiceTest {
 
     @BeforeEach
     void setUp() {
-        ward = new Ward();
-        ward.setId(1L);
-        ward.setName("Cardiology Ward");
+        ward = new Ward("Cardiology Ward", "Cardiology", 2);
+        ReflectionTestUtils.setField(ward, "id", 1L);
 
         bed = new Bed(101, ward);
     }
