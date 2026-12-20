@@ -1,4 +1,6 @@
 import {
+  Ambulance,
+  ArrowRightLeft,
   Bell,
   BadgeCheck,
   BedDouble,
@@ -7,18 +9,24 @@ import {
   Clock3,
   ClipboardList,
   ClipboardCheck,
+  Droplets,
+  FileCheck2,
   FileText,
   FlaskConical,
   LayoutDashboard,
   KeyRound,
   HeartPulse,
   Menu,
+  Pill,
   ReceiptText,
+  Scissors,
   Search,
   Settings,
+  ShieldAlert,
   Stethoscope,
   Users,
   UserCog,
+  Video,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -37,6 +45,15 @@ const links = [
   { label: 'Audit log', to: '/admin/audit-log', icon: ClipboardCheck, roles: ['ADMIN'] },
   { label: 'My dashboard', to: '/patient', icon: LayoutDashboard, roles: ['PATIENT'] },
   { label: 'My dashboard', to: '/doctor', icon: LayoutDashboard, roles: ['DOCTOR'] },
+  { label: 'Nursing station', to: '/nurse', icon: HeartPulse, roles: ['NURSE', 'ADMIN'] },
+  { label: 'Emergency triage', to: '/emergency', icon: ShieldAlert, roles: ['ADMIN', 'DOCTOR', 'NURSE', 'RECEPTIONIST'] },
+  { label: 'Ambulance dispatch', to: '/ambulance', icon: Ambulance, roles: ['ADMIN', 'RECEPTIONIST', 'NURSE'] },
+  { label: 'Admissions & transfers', to: '/admissions', icon: ArrowRightLeft, roles: ['ADMIN', 'DOCTOR', 'NURSE', 'RECEPTIONIST'] },
+  { label: 'Operation theatre', to: '/ot-schedule', icon: Scissors, roles: ['ADMIN', 'DOCTOR', 'NURSE'] },
+  { label: 'Blood bank', to: '/blood-bank', icon: Droplets, roles: ['ADMIN', 'DOCTOR', 'NURSE'] },
+  { label: 'Pharmacy & stock', to: '/pharmacy', icon: Pill, roles: ['ADMIN', 'DOCTOR', 'NURSE'] },
+  { label: 'Telemedicine', to: '/telemedicine', icon: Video, roles: ['ADMIN', 'DOCTOR', 'PATIENT'] },
+  { label: 'Insurance & claims', to: '/insurance', icon: FileCheck2, roles: ['ADMIN', 'RECEPTIONIST'] },
   { label: 'My schedule', to: '/doctor/schedule', icon: CalendarDays, roles: ['DOCTOR'] },
   { label: 'My patients', to: '/doctor/patients', icon: Users, roles: ['DOCTOR'] },
   { label: 'Availability', to: '/doctor/availability', icon: Clock3, roles: ['DOCTOR'] },
@@ -57,7 +74,7 @@ const links = [
   { label: 'Reports & Analytics', to: '/reports', icon: ClipboardList, roles: ['ADMIN'] },
   { label: 'Billing & Invoices', to: '/billing', icon: ReceiptText, roles: ['ADMIN'] },
   { label: 'Beds & Wards', to: '/beds', icon: BedDouble, roles: ['ADMIN'] },
-  { label: 'Lab Tests', to: '/labs', icon: FlaskConical, roles: ['ADMIN'] },
+  { label: 'Lab Tests', to: '/labs', icon: FlaskConical, roles: ['ADMIN', 'DOCTOR', 'NURSE'] },
   { label: 'Urgent help', to: '/urgent-help', icon: Bell, roles: ['PATIENT'] },
   { label: 'Hospital settings', to: '/settings', icon: Settings, roles: ['ADMIN'] },
 ];
@@ -69,7 +86,7 @@ export function Sidebar({ open, onClose }) {
   return (
     <aside className={`fixed inset-y-0 left-0 z-40 w-72 transform border-r border-navy-100 bg-white px-5 py-6 transition-transform lg:static lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
       <div className="flex items-center justify-between">
-        <Link to={user?.role === 'PATIENT' ? '/patient/dashboard' : user?.role === 'DOCTOR' ? '/doctor/schedule' : user?.role === 'RECEPTIONIST' ? '/reception/appointments' : '/dashboard'} onClick={onClose}><Logo /></Link>
+        <Link to={user?.role === 'PATIENT' ? '/patient/dashboard' : user?.role === 'DOCTOR' ? '/doctor/schedule' : user?.role === 'NURSE' ? '/nurse' : user?.role === 'RECEPTIONIST' ? '/reception/appointments' : '/dashboard'} onClick={onClose}><Logo /></Link>
         <button className="rounded-lg p-2 text-navy-700 hover:bg-navy-50 lg:hidden" onClick={onClose} aria-label="Close navigation"><X size={23} /></button>
       </div>
       <div className="mt-10">
@@ -93,6 +110,7 @@ export function Sidebar({ open, onClose }) {
 function homePath(role) {
   if (role === 'PATIENT') return '/patient/dashboard';
   if (role === 'DOCTOR') return '/doctor/schedule';
+  if (role === 'NURSE') return '/nurse';
   if (role === 'RECEPTIONIST') return '/reception/appointments';
   if (role === 'ADMIN') return '/dashboard';
   return '/';

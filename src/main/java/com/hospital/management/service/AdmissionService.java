@@ -12,6 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 
 @Service
@@ -29,6 +31,7 @@ public class AdmissionService {
     private final DischargeTransferRepository dischargeTransferRepository;
     private final NurseService nurseService;
     private final EmergencyContactService emergencyContactService;
+    private final BedAssignmentService bedAssignmentService;
     private final SmsService smsService;
 
     public AdmissionService(
@@ -44,6 +47,7 @@ public class AdmissionService {
             DischargeTransferRepository dischargeTransferRepository,
             NurseService nurseService,
             EmergencyContactService emergencyContactService,
+            BedAssignmentService bedAssignmentService,
             SmsService smsService) {
         this.admissionRepository = admissionRepository;
         this.patientRepository = patientRepository;
@@ -57,6 +61,7 @@ public class AdmissionService {
         this.dischargeTransferRepository = dischargeTransferRepository;
         this.nurseService = nurseService;
         this.emergencyContactService = emergencyContactService;
+        this.bedAssignmentService = bedAssignmentService;
         this.smsService = smsService;
     }
 
@@ -114,6 +119,7 @@ public class AdmissionService {
         admission.setStatus(AdmissionStatus.ADMITTED);
 
         Admission saved = admissionRepository.save(admission);
+        bedAssignmentService.recordInitialAssignment(saved, saved.getAdmittedAt().atOffset(ZoneOffset.UTC));
 
         smsService.sendBedAssignedSms(patient, ward.getName(), String.valueOf(bed.getBedNumber()));
 
@@ -215,9 +221,11 @@ public class AdmissionService {
         dt.setFamilyContact(familyContact);
 
         admission.setStatus(AdmissionStatus.DISCHARGED);
-        admission.setDischargedAt(LocalDateTime.now());
+        LocalDateTime dischargedAt = LocalDateTime.now();
+        admission.setDischargedAt(dischargedAt);
         admissionRepository.save(admission);
 
+        bedAssignmentService.closeActiveAssignment(admissionId, dischargedAt.atOffset(ZoneOffset.UTC));
         freeBed(admission.getBed());
 
         return toDischargeTransferResponse(dischargeTransferRepository.save(dt));
@@ -259,9 +267,11 @@ public class AdmissionService {
         admission.setStatus(request.outcome() == DischargeOutcome.TRANSFER
                 ? AdmissionStatus.TRANSFERRED
                 : AdmissionStatus.DECEASED);
-        admission.setDischargedAt(LocalDateTime.now());
+        LocalDateTime closedAt = LocalDateTime.now();
+        admission.setDischargedAt(closedAt);
         admissionRepository.save(admission);
 
+        bedAssignmentService.closeActiveAssignment(admissionId, closedAt.atOffset(ZoneOffset.UTC));
         freeBed(admission.getBed());
 
         return toDischargeTransferResponse(dischargeTransferRepository.save(dt));

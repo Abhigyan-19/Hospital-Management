@@ -5,6 +5,7 @@ DROP TABLE IF EXISTS bill_items CASCADE;
 DROP TABLE IF EXISTS doctor_leave CASCADE;
 DROP TABLE IF EXISTS doctor_schedule CASCADE;
 DROP TABLE IF EXISTS doctor_availability CASCADE;
+DROP TABLE IF EXISTS bed_assignment CASCADE;
 DROP TABLE IF EXISTS bed_schedule CASCADE;
 DROP TABLE IF EXISTS medical_record CASCADE;
 DROP TABLE IF EXISTS audit_log CASCADE;
@@ -16,6 +17,7 @@ DROP TABLE IF EXISTS prescription_medicines CASCADE;
 DROP TABLE IF EXISTS prescriptions CASCADE;
 DROP TABLE IF EXISTS appointments CASCADE;
 DROP TABLE IF EXISTS bed CASCADE;
+DROP TABLE IF EXISTS room CASCADE;
 DROP TABLE IF EXISTS ward CASCADE;
 DROP TABLE IF EXISTS department CASCADE;
 DROP TABLE IF EXISTS doctor CASCADE;
@@ -57,16 +59,55 @@ CREATE TABLE ward (
     floor INTEGER NOT NULL
 );
 
--- 5. Beds Table (Weak Entity of Ward: identified by ward_id + bed_number)
+-- 4b. Rooms Table (Weak Entity of Ward: identified by ward_id + room_number)
+CREATE TABLE room (
+    id BIGSERIAL PRIMARY KEY,
+    ward_id BIGINT NOT NULL REFERENCES ward(id) ON DELETE RESTRICT,
+    room_number VARCHAR(50) NOT NULL,
+    room_type VARCHAR(30) NOT NULL DEFAULT 'GENERAL'
+        CHECK (room_type IN ('ICU', 'GENERAL', 'PRIVATE', 'SEMI_PRIVATE', 'ISOLATION', 'EMERGENCY')),
+    capacity INTEGER NOT NULL DEFAULT 1 CHECK (capacity > 0),
+    CONSTRAINT uq_ward_room UNIQUE (ward_id, room_number)
+);
+
+-- 5. Beds Table (Weak Entity of Ward/Room: identified by ward_id + bed_number)
 CREATE TABLE bed (
     id BIGSERIAL PRIMARY KEY,
     bed_number INTEGER NOT NULL CHECK (bed_number > 0),
     status VARCHAR(50) NOT NULL DEFAULT 'AVAILABLE',
     ward_id BIGINT NOT NULL,
+    room_id BIGINT REFERENCES room(id) ON DELETE RESTRICT,
     patient_id BIGINT UNIQUE,
     CONSTRAINT fk_bed_ward FOREIGN KEY (ward_id) REFERENCES ward(id) ON DELETE CASCADE,
     CONSTRAINT fk_bed_patient FOREIGN KEY (patient_id) REFERENCES patient(id) ON DELETE SET NULL,
     CONSTRAINT uq_ward_bed UNIQUE (ward_id, bed_number)
+);
+
+-- 5a. Bed Assignment History (non-overlapping room transfers per admission)
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+
+CREATE TABLE bed_assignment (
+    id BIGSERIAL PRIMARY KEY,
+    admission_id BIGINT NOT NULL,
+    bed_id BIGINT NOT NULL REFERENCES bed(id) ON DELETE RESTRICT,
+    start_time TIMESTAMPTZ NOT NULL,
+    end_time TIMESTAMPTZ,
+    transfer_reason VARCHAR(50) NOT NULL DEFAULT 'ADMISSION'
+        CHECK (transfer_reason IN ('ADMISSION', 'STEP_DOWN', 'ESCALATION', 'TRANSFER', 'DISCHARGE', 'OTHER')),
+    assigned_by BIGINT REFERENCES doctor(id) ON DELETE SET NULL,
+    notes VARCHAR(500),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_bed_assignment_window CHECK (end_time IS NULL OR end_time > start_time),
+    CONSTRAINT excl_admission_single_bed
+        EXCLUDE USING gist (
+            admission_id WITH =,
+            tstzrange(start_time, COALESCE(end_time, 'infinity'::timestamptz), '[)') WITH &&
+        ),
+    CONSTRAINT excl_bed_single_admission
+        EXCLUDE USING gist (
+            bed_id WITH =,
+            tstzrange(start_time, COALESCE(end_time, 'infinity'::timestamptz), '[)') WITH &&
+        )
 );
 
 -- 5b. Bed Schedule Table (Weak Entity of Bed: tracks scheduled/active occupancy windows)

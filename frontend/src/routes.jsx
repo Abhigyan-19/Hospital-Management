@@ -40,6 +40,16 @@ import DoctorPatients from "./pages/DoctorPatients";
 import DoctorPatientChart from "./pages/DoctorPatientChart";
 import DoctorConsultation from "./pages/DoctorConsultation";
 import DoctorProfile from "./pages/DoctorProfile";
+import NurseDashboard from "./pages/NurseDashboard";
+import EmergencyTriage from "./pages/EmergencyTriage";
+import PharmacyInventory from "./pages/PharmacyInventory";
+import LabDiagnostics from "./pages/LabDiagnostics";
+import BloodBank from "./pages/BloodBank";
+import OperationTheatre from "./pages/OperationTheatre";
+import InsuranceClaims from "./pages/InsuranceClaims";
+import AmbulanceFleet from "./pages/AmbulanceFleet";
+import AdmissionsManager from "./pages/AdmissionsManager";
+import Telemedicine from "./pages/Telemedicine";
 
 export function ProtectedRoute({ roles }) {
   const { user } = useAuth();
@@ -108,7 +118,16 @@ export default function AppRoutes() {
         <Route path="/reports" element={<RolePage roles={["ADMIN"]}><Reports /></RolePage>} />
         <Route path="/billing" element={<RolePage roles={["ADMIN"]}><Operations type="billing" /></RolePage>} />
         <Route path="/beds" element={<RolePage roles={["ADMIN"]}><Beds /></RolePage>} />
-        <Route path="/labs" element={<RolePage roles={["ADMIN"]}><Operations type="labs" /></RolePage>} />
+        <Route path="/labs" element={<RolePage roles={["ADMIN", "DOCTOR", "NURSE"]}><LabDiagnostics /></RolePage>} />
+        <Route path="/nurse" element={<RolePage roles={["NURSE", "ADMIN"]}><NurseDashboard /></RolePage>} />
+        <Route path="/emergency" element={<RolePage roles={["ADMIN", "DOCTOR", "NURSE", "RECEPTIONIST"]}><EmergencyTriage /></RolePage>} />
+        <Route path="/pharmacy" element={<RolePage roles={["ADMIN", "DOCTOR", "NURSE"]}><PharmacyInventory /></RolePage>} />
+        <Route path="/blood-bank" element={<RolePage roles={["ADMIN", "DOCTOR", "NURSE"]}><BloodBank /></RolePage>} />
+        <Route path="/ot-schedule" element={<RolePage roles={["ADMIN", "DOCTOR", "NURSE"]}><OperationTheatre /></RolePage>} />
+        <Route path="/insurance" element={<RolePage roles={["ADMIN", "RECEPTIONIST"]}><InsuranceClaims /></RolePage>} />
+        <Route path="/ambulance" element={<RolePage roles={["ADMIN", "RECEPTIONIST", "NURSE"]}><AmbulanceFleet /></RolePage>} />
+        <Route path="/admissions" element={<RolePage roles={["ADMIN", "DOCTOR", "NURSE", "RECEPTIONIST"]}><AdmissionsManager /></RolePage>} />
+        <Route path="/telemedicine" element={<RolePage roles={["ADMIN", "DOCTOR", "PATIENT"]}><Telemedicine /></RolePage>} />
         <Route path="/settings" element={<RolePage roles={["ADMIN"]}><Settings /></RolePage>} />
         <Route path="/urgent-help" element={<RolePage roles={["PATIENT"]}><EmergencyHelp /></RolePage>} />
       </Route>

@@ -12,7 +12,7 @@ const SESSION_WARNING_MS = 25 * 60 * 1000;
 function normalizeSession(response) {
   const user = response?.user;
   const role = String(user?.role || '').toUpperCase();
-  if (!user?.id || !user?.email || !['ADMIN', 'DOCTOR', 'PATIENT', 'RECEPTIONIST'].includes(role)) {
+  if (!user?.id || !user?.email || !['ADMIN', 'DOCTOR', 'NURSE', 'PATIENT', 'RECEPTIONIST'].includes(role)) {
     throw new Error('The authentication service returned an invalid user session.');
   }
   if (!response?.token) {
