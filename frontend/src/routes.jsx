@@ -50,6 +50,10 @@ import InsuranceClaims from "./pages/InsuranceClaims";
 import AmbulanceFleet from "./pages/AmbulanceFleet";
 import AdmissionsManager from "./pages/AdmissionsManager";
 import Telemedicine from "./pages/Telemedicine";
+import AiClinicalAssistant from "./pages/AiClinicalAssistant";
+import IcuTelemetry from "./pages/IcuTelemetry";
+import InteroperabilityHub from "./pages/InteroperabilityHub";
+import MedicalEquipment from "./pages/MedicalEquipment";
 
 export function ProtectedRoute({ roles }) {
   const { user } = useAuth();
@@ -128,6 +132,10 @@ export default function AppRoutes() {
         <Route path="/ambulance" element={<RolePage roles={["ADMIN", "RECEPTIONIST", "NURSE"]}><AmbulanceFleet /></RolePage>} />
         <Route path="/admissions" element={<RolePage roles={["ADMIN", "DOCTOR", "NURSE", "RECEPTIONIST"]}><AdmissionsManager /></RolePage>} />
         <Route path="/telemedicine" element={<RolePage roles={["ADMIN", "DOCTOR", "PATIENT"]}><Telemedicine /></RolePage>} />
+        <Route path="/ai-assistant" element={<RolePage roles={["ADMIN", "DOCTOR", "NURSE"]}><AiClinicalAssistant /></RolePage>} />
+        <Route path="/icu-telemetry" element={<RolePage roles={["ADMIN", "DOCTOR", "NURSE"]}><IcuTelemetry /></RolePage>} />
+        <Route path="/interoperability" element={<RolePage roles={["ADMIN", "DOCTOR"]}><InteroperabilityHub /></RolePage>} />
+        <Route path="/equipment" element={<RolePage roles={["ADMIN", "NURSE"]}><MedicalEquipment /></RolePage>} />
         <Route path="/settings" element={<RolePage roles={["ADMIN"]}><Settings /></RolePage>} />
         <Route path="/urgent-help" element={<RolePage roles={["PATIENT"]}><EmergencyHelp /></RolePage>} />
       </Route>
